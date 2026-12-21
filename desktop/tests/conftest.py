@@ -30,6 +30,10 @@ os.environ["DB_PATH"] = os.path.join(_tmp, "engagements.sqlite3")
 os.environ["CHROMA_PERSIST_DIR"] = os.path.join(_tmp, "chroma")
 os.environ["UPLOAD_DIR"] = os.path.join(_tmp, "uploads")
 os.environ["REPORT_DIR"] = os.path.join(_tmp, "reports")
+# Without this the model manager writes active_model.json into the real user
+# data directory (%APPDATA%\\Fortis on Windows). That leaked a selected model
+# between test files and into the developer's own install.
+os.environ["FORTIS_MODELS_DIR"] = os.path.join(_tmp, "models")
 os.environ["OLLAMA_BASE_URL"] = "http://127.0.0.1:1"  # deliberately unreachable
 os.environ["HIERARCHICAL_THRESHOLD_TOKENS"] = "200"
 os.environ["MAP_BATCH_TOKENS"] = "80"
@@ -37,3 +41,23 @@ os.environ["RAG_LEVEL"] = "standard"
 os.environ["RERANK_BACKEND"] = "none"
 
 import pytest  # noqa: E402
+
+
+@pytest.fixture
+def selected_model():
+    """Marks a model as selected, so report generation is not blocked by the
+    stub-mode placeholder gate.
+
+    These tests used to pass only when test_tiers_roles.py ran first and left
+    a selection behind in the shared models directory. Run on their own they
+    failed. The dependency is explicit now.
+    """
+    from core.config import settings
+    from engine import model_manager
+
+    os.makedirs(settings.models_dir, exist_ok=True)
+    path = os.path.join(settings.models_dir, "test-model-Q4_K_M.gguf")
+    with open(path, "wb") as fh:
+        fh.write(b"not a real gguf, only needs to exist on disk")
+    model_manager.set_selection(path)
+    yield path

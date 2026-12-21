@@ -108,7 +108,7 @@ def test_history_is_scoped_per_engagement(client):
     assert [t["content"] for t in hb if t["role"] == "user"] == ["question for B"]
 
 
-def test_report_turns_are_persisted_too(client):
+def test_report_turns_are_persisted_too(client, selected_model):
     eng = _make_engagement(client, "Hist Co", "Report Turn")
     import io as _io
     client.post(
