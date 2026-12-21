@@ -14,7 +14,7 @@ import os
 import platform
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict
 
 
@@ -23,6 +23,11 @@ class Hardware:
     ram_gb: float
     vram_gb: float          # 0.0 if no dedicated NVIDIA GPU detected
     has_nvidia: bool
+    # True when the installed llama-cpp build can actually offload to the GPU.
+    # A card being present is not enough: a CPU-only wheel cannot reach it.
+    # Defaults True so callers describing raw hardware keep the old behaviour;
+    # detect() fills in the real answer.
+    cuda_usable: bool = True
 
 
 def cuda_marker_exists() -> bool:
@@ -142,7 +147,12 @@ def _has_nvidia() -> bool:
 
 
 def detect() -> Hardware:
-    return Hardware(ram_gb=_ram_gb(), vram_gb=_vram_gb(), has_nvidia=_has_nvidia())
+    return Hardware(
+        ram_gb=_ram_gb(),
+        vram_gb=_vram_gb(),
+        has_nvidia=_has_nvidia(),
+        cuda_usable=can_use_cuda(),
+    )
 
 
 def suggest_tiers(hw: Hardware) -> Dict[str, str]:
@@ -159,7 +169,13 @@ def suggest_tiers(hw: Hardware) -> Dict[str, str]:
     
     def _fallback(tier_id: str) -> str:
         return tier_id if tier_id in TIERS else "4b"
-    
+
+    # VRAM only counts when the engine can actually reach the GPU. With a
+    # CPU-only llama-cpp build the card is unusable, so sizing on raw VRAM
+    # hands the user a model that then runs entirely on the processor.
+    if not hw.cuda_usable:
+        hw = replace(hw, vram_gb=0.0)
+
     if hw.vram_gb >= 5.5:
         return {
             "chat": _fallback("8b-llama"),

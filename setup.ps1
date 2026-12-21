@@ -9,6 +9,16 @@ function Invoke-Native {
     try { & $Command } finally { $ErrorActionPreference = $prev }
 }
 
+# Asks the installed llama-cpp build whether it can actually offload to a GPU.
+# Importing llama_cpp only proves a build is present, not that it is the CUDA
+# one, so the marker file must be written from this answer and not from a
+# successful import.
+function Test-LlamaGpuOffload {
+    param([string]$Python)
+    Invoke-Native { & $Python -c "import llama_cpp, sys; sys.exit(0 if llama_cpp.llama_supports_gpu_offload() else 1)" 2>$null } | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+
 Write-Host ""
 Write-Host "  Fortis - Cybersecurity Advisor : setup" -ForegroundColor Cyan
 Write-Host "  ----------------------------------------" -ForegroundColor DarkGray
@@ -81,7 +91,7 @@ if ($LASTEXITCODE -ne 0) {
         Write-Host "       NVIDIA GPU detected - trying the CUDA wheel first..."
         & $venvPy -m pip install --disable-pip-version-check --quiet --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124
         if ((Test-LlamaImport)) { $ok = $true }
-        if ($ok) {
+        if ($ok -and (Test-LlamaGpuOffload $venvPy)) {
             New-Item -ItemType File -Path $marker -Force | Out-Null
             Write-Host "  [ok] Engine installed (GPU-accelerated)"
         } else {
@@ -131,7 +141,11 @@ if ($LASTEXITCODE -ne 0) {
     }
 } else {
     Write-Host "  [ok] AI engine present"
-    if (-not (Test-Path $marker)) { New-Item -ItemType File -Path $marker -Force | Out-Null }
+    if (Test-LlamaGpuOffload $venvPy) {
+        if (-not (Test-Path $marker)) { New-Item -ItemType File -Path $marker -Force | Out-Null }
+    } else {
+        Remove-Item $marker -ErrorAction SilentlyContinue
+    }
 }
 
 # 5. offline self-test (fast, no model download)
