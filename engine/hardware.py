@@ -23,11 +23,9 @@ class Hardware:
     ram_gb: float
     vram_gb: float          # 0.0 if no dedicated NVIDIA GPU detected
     has_nvidia: bool
-    # True when the installed llama-cpp build can actually offload to the GPU.
-    # A card being present is not enough: a CPU-only wheel cannot reach it.
-    # Defaults True so callers describing raw hardware keep the old behaviour;
-    # detect() fills in the real answer.
-    cuda_usable: bool = True
+    # Whether the installed llama-cpp build can offload. A card alone is not
+    # enough. Defaults True so existing callers behave as before.
+    gpu_usable: bool = True
 
 
 def cuda_marker_exists() -> bool:
@@ -37,10 +35,18 @@ def cuda_marker_exists() -> bool:
 
 
 def can_use_cuda() -> bool:
-    """True when the llama-cpp wheel is believed to have CUDA support: an
-    NVIDIA GPU is present AND the install-time marker was written by the
-    setup script (which verified the CUDA wheel imported)."""
+    """Whether torch can use CUDA: NVIDIA card plus a verified CUDA wheel."""
     return _vram_gb() > 0.0 and cuda_marker_exists()
+
+
+def can_offload_llm() -> bool:
+    """Whether llama-cpp can put layers on a GPU. Asks the library, because a
+    Vulkan or ROCm build offloads but writes no CUDA marker."""
+    try:
+        import llama_cpp
+        return bool(llama_cpp.llama_supports_gpu_offload())
+    except Exception:
+        return can_use_cuda()
 
 
 def free_vram_gb() -> float:
@@ -151,7 +157,7 @@ def detect() -> Hardware:
         ram_gb=_ram_gb(),
         vram_gb=_vram_gb(),
         has_nvidia=_has_nvidia(),
-        cuda_usable=can_use_cuda(),
+        gpu_usable=can_offload_llm(),
     )
 
 
@@ -170,10 +176,9 @@ def suggest_tiers(hw: Hardware) -> Dict[str, str]:
     def _fallback(tier_id: str) -> str:
         return tier_id if tier_id in TIERS else "4b"
 
-    # VRAM only counts when the engine can actually reach the GPU. With a
-    # CPU-only llama-cpp build the card is unusable, so sizing on raw VRAM
-    # hands the user a model that then runs entirely on the processor.
-    if not hw.cuda_usable:
+    # VRAM only counts if the engine can reach it, or the suggested model ends
+    # up running on the processor.
+    if not hw.gpu_usable:
         hw = replace(hw, vram_gb=0.0)
 
     if hw.vram_gb >= 5.5:

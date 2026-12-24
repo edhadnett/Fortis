@@ -97,17 +97,31 @@ def test_auto_gpu_layers_explicit_override_wins(engine_state, monkeypatch, tmp_p
     model = tmp_path / "m.gguf"
     model.write_bytes(b"x" * 1024)
     monkeypatch.setattr(settings, "n_gpu_layers", 24)
-    monkeypatch.setattr("engine.hardware.can_use_cuda", lambda: False)
+    monkeypatch.setattr("engine.hardware.can_offload_llm", lambda: False)
     assert engine_state._auto_gpu_layers(str(model)) == 24
 
 
-def test_auto_gpu_layers_no_cuda_is_zero(engine_state, monkeypatch, tmp_path):
+def test_auto_gpu_layers_no_offload_is_zero(engine_state, monkeypatch, tmp_path):
+    """A build that cannot offload gets no GPU layers, whatever card is fitted."""
     model = tmp_path / "m.gguf"
     model.write_bytes(b"x" * 1024)
     monkeypatch.setattr(settings, "n_gpu_layers", -1)
     monkeypatch.setattr(settings, "n_ctx", 8192)
-    monkeypatch.setattr("engine.hardware.can_use_cuda", lambda: False)
+    monkeypatch.setattr("engine.hardware.can_offload_llm", lambda: False)
     assert engine_state._auto_gpu_layers(str(model)) == 0
+
+
+def test_auto_gpu_layers_offloads_without_cuda_marker(engine_state, monkeypatch, tmp_path):
+    """A Vulkan build writes no CUDA marker but still offloads, so the marker
+    must not gate the decision."""
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"\0" * (1024 * 1024))
+    monkeypatch.setattr(settings, "n_gpu_layers", -1)
+    monkeypatch.setattr(settings, "n_ctx", 8192)
+    monkeypatch.setattr("engine.hardware.cuda_marker_exists", lambda: False)
+    monkeypatch.setattr("engine.hardware.can_offload_llm", lambda: True)
+    monkeypatch.setattr("engine.hardware.free_vram_gb", lambda: 8.0)
+    assert engine_state._auto_gpu_layers(str(model)) == 999
 
 
 def test_auto_gpu_layers_full_when_vram_covers_model_and_kv(engine_state, monkeypatch, tmp_path):

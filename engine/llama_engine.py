@@ -128,13 +128,13 @@ def _auto_gpu_layers(path: Optional[str] = None) -> int:
     max(1, int(999 * free_vram / (model_gb + kv_gb))) clamped to 95% is used
     (llama.cpp scales its numeric layer parameter against the true layer
     count, so a fraction of 999 offloads roughly that fraction of layers).
-    Without CUDA this is always 0.
+    Zero when the build cannot offload.
     """
     try:
         if settings.n_gpu_layers >= 0:
             return settings.n_gpu_layers
-        from engine.hardware import can_use_cuda, free_vram_gb
-        if not can_use_cuda():
+        from engine.hardware import can_offload_llm, free_vram_gb
+        if not can_offload_llm():
             return 0
         if path is None:
             path = current_model_path()

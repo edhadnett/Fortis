@@ -87,8 +87,21 @@ if ($LASTEXITCODE -ne 0) {
         $LASTEXITCODE = 0
     }
 
-    if ($hasNvidia) {
-        Write-Host "       NVIDIA GPU detected - trying the CUDA wheel first..."
+    # Vulkan first: works on any GPU and needs no CUDA toolkit. Pinned to
+    # 0.3.31 because 0.3.32 and later require AVX-512.
+    Write-Host "       Trying the Vulkan wheel (works on any GPU, no CUDA toolkit needed)..."
+    & $venvPy -m pip install --disable-pip-version-check --quiet --only-binary :all: llama-cpp-python==0.3.31 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/vulkan
+    if ((Test-LlamaImport) -and (Test-LlamaGpuOffload $venvPy)) {
+        $ok = $true
+        Write-Host "  [ok] Engine installed (GPU-accelerated via Vulkan)"
+    } else {
+        Write-Host "       Vulkan wheel unavailable or cannot offload - cleaning up..."
+        Invoke-Native { & $venvPy -m pip uninstall --disable-pip-version-check --yes llama_cpp_python 2>$null } | Out-Null
+        $LASTEXITCODE = 0
+    }
+
+    if (-not $ok -and $hasNvidia) {
+        Write-Host "       NVIDIA GPU detected - trying the CUDA wheel..."
         & $venvPy -m pip install --disable-pip-version-check --quiet --only-binary :all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124
         if ((Test-LlamaImport)) { $ok = $true }
         if ($ok -and (Test-LlamaGpuOffload $venvPy)) {
