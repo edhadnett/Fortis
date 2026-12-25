@@ -29,11 +29,12 @@ from core.config import settings
 
 logger = logging.getLogger(__name__)
 
+# size_gb is the real download size, measured from the repos above.
 TIERS: Dict[str, dict] = {
     "0.8b": {
         "repo": "unsloth/Qwen3.5-0.8B-GGUF",
         "quant": "q4_k_m",
-        "size_gb": 1.0,
+        "size_gb": 0.5,
         "min_vram_gb": 0.0,
         "n_ctx": 8192,
         "roles": ["chat"],
@@ -43,7 +44,7 @@ TIERS: Dict[str, dict] = {
     "2b": {
         "repo": "unsloth/Qwen3.5-2B-GGUF",
         "quant": "q4_k_m",
-        "size_gb": 2.7,
+        "size_gb": 1.2,
         "min_vram_gb": 0.0,
         "n_ctx": 8192,
         "roles": ["chat", "osint"],
@@ -53,7 +54,7 @@ TIERS: Dict[str, dict] = {
     "4b": {
         "repo": "unsloth/Qwen3.5-4B-GGUF",
         "quant": "q4_k_m",
-        "size_gb": 3.4,
+        "size_gb": 2.6,
         "min_vram_gb": 3.5,
         "n_ctx": 8192,
         "roles": ["chat", "grc", "osint"],
@@ -73,7 +74,7 @@ TIERS: Dict[str, dict] = {
     "1.5b-coder": {
         "repo": "unsloth/Qwen2.5-Coder-1.5B-Instruct-GGUF",
         "quant": "q4_k_m",
-        "size_gb": 1.0,
+        "size_gb": 0.9,
         "min_vram_gb": 0.0,
         "n_ctx": 8192,
         "roles": ["code"],
@@ -83,7 +84,7 @@ TIERS: Dict[str, dict] = {
     "3b-coder": {
         "repo": "unsloth/Qwen2.5-Coder-3B-Instruct-GGUF",
         "quant": "q4_k_m",
-        "size_gb": 1.9,
+        "size_gb": 1.8,
         "min_vram_gb": 2.0,
         "n_ctx": 8192,
         "roles": ["code"],
@@ -93,7 +94,7 @@ TIERS: Dict[str, dict] = {
     "8b-llama": {
         "repo": "unsloth/Llama-3.1-8B-Instruct-GGUF",
         "quant": "q3_k_m",
-        "size_gb": 3.9,
+        "size_gb": 3.7,
         "min_vram_gb": 5.5,
         "n_ctx": 12288,
         "roles": ["chat", "grc", "cti"],
@@ -103,7 +104,7 @@ TIERS: Dict[str, dict] = {
     "7b-coder": {
         "repo": "unsloth/Qwen2.5-Coder-7B-Instruct-GGUF",
         "quant": "q3_k_m",
-        "size_gb": 3.7,
+        "size_gb": 3.6,
         "min_vram_gb": 5.5,
         "n_ctx": 12288,
         "roles": ["code"],

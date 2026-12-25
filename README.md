@@ -25,17 +25,27 @@ bash setup.sh
 ```
 
 Then in the app: **⚙ Model** → pick a tier (a suggestion is pre-marked for
-your hardware; the ~3.4 GB download happens once) → **+ New engagement** →
+your hardware; the download happens once) → **+ New engagement** →
 attach a document (📎) → chat.
 
-## Model tiers (Qwen3.5, llama.cpp GGUF, auto-suggested by hardware)
+## Model tiers (llama.cpp GGUF, auto-suggested by hardware)
 
-| Tier | Size | Runs on |
-|---|---|---|
-| 0.8B | ~1.0 GB | anything |
-| 2B | ~2.7 GB | 8 GB RAM |
-| 4B *(default)* | ~3.4 GB | 4 GB+ VRAM or 16 GB RAM |
-| 9B | ~6.6 GB | 8 GB+ VRAM |
+Sizes are the actual download, measured from the Hugging Face repos.
+
+| Tier | Model | Size | Needs | Used for |
+|---|---|---|---|---|
+| `0.8b` | Qwen3.5 0.8B | 0.5 GB | any machine | chat |
+| `2b` | Qwen3.5 2B | 1.2 GB | any machine | chat, osint |
+| `4b` *(default)* | Qwen3.5 4B | 2.6 GB | 3.5 GB VRAM | chat, grc, osint |
+| `3b-llama` | Llama 3.2 3B | 1.9 GB | 2 GB VRAM | grc, chat |
+| `1.5b-coder` | Qwen2.5-Coder 1.5B | 0.9 GB | any machine | code |
+| `3b-coder` | Qwen2.5-Coder 3B | 1.8 GB | 2 GB VRAM | code |
+| `8b-llama` | Llama 3.1 8B Q3 | 3.7 GB | 5.5 GB VRAM | chat, grc, cti |
+| `7b-coder` | Qwen2.5-Coder 7B Q3 | 3.6 GB | 5.5 GB VRAM | code |
+| `7b-r1` | DeepSeek-R1 Distill 7B Q3 | 3.6 GB | 5.5 GB VRAM | osint, cti |
+
+A GPU is used when the installed llama-cpp build supports offload. `setup.ps1`
+installs a Vulkan build, which works on NVIDIA, AMD and Intel.
 
 ## RAG modes
 
@@ -125,5 +135,4 @@ fortis/
 ├── desktop/app.py             # pywebview launcher
 ├── desktop/tests/             # offline integration suite (no GPU/network)
 ├── training/                  # workshop guides + lab docs
-└── openwebui/                 # Open WebUI container (optional chat UI)
 ```
