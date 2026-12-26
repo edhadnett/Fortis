@@ -122,6 +122,10 @@ class Settings:
     rerank_min_ram_gb: float = _env_float("RERANK_MIN_RAM_GB", "8")
     bm25_rrf_k: int = _env_int("BM25_RRF_K", "60")
 
+    # ---- Citation guard ----
+    # Set to 0 to measure the unguarded baseline.
+    citation_guard: bool = os.getenv("FORTIS_CITATION_GUARD", "1") == "1"
+
 
 def _normalize_rag_level(value: str) -> str:
     value = (value or "").strip().lower()

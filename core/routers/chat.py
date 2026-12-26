@@ -5,6 +5,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from .. import rag, store
+from ..citation_guard import annotate as guard_citations
 from .. import report_intent as ri
 from ..config import settings
 from ..condense import condense_query
@@ -21,6 +22,16 @@ class ChatRequest(BaseModel):
     message: str
     history: Optional[List[Dict[str, str]]] = None
     role: Optional[str] = None
+
+
+def _guard(reply: str) -> str:
+    """Flags control IDs that are in no framework file. Never loses the reply."""
+    if not settings.citation_guard:
+        return reply
+    try:
+        return guard_citations(reply)
+    except Exception:
+        return reply
 
 
 def _require_engagement(engagement_id: str) -> None:
@@ -78,11 +89,11 @@ async def chat_endpoint(req: ChatRequest):
     retrieval_query = await condense_query(req.history, req.message, settings.rag_level)
     intent = detect_structured_output_request(req.message)
     if intent:
-        reply = await run_structured_turn(req.engagement_id, req.message, req.history or [], intent, role)
+        reply = _guard(await run_structured_turn(req.engagement_id, req.message, req.history or [], intent, role))
         await _persist_turn(req.engagement_id, req.message, reply)
         return {"reply": reply}
     messages = rag.build_chat_messages(req.engagement_id, req.message, req.history, role=role, retrieval_query=retrieval_query)
-    reply = await chat(messages)
+    reply = _guard(await chat(messages))
     await _persist_turn(req.engagement_id, req.message, reply)
     return {"reply": reply}
 
@@ -126,7 +137,13 @@ async def chat_stream_endpoint(req: ChatRequest):
         async for token in chat_stream(messages):
             acc.append(token)
             yield token
-        await _persist_turn(req.engagement_id, req.message, "".join(acc))
+        # Needs the whole reply, so the warning arrives as a final chunk.
+        reply = "".join(acc)
+        guarded = _guard(reply)
+        if guarded != reply:
+            tail = guarded[len(reply):]
+            yield tail
+        await _persist_turn(req.engagement_id, req.message, guarded)
 
     return StreamingResponse(generator(), media_type="text/plain")
 
