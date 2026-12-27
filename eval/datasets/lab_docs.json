@@ -1,0 +1,58 @@
+{
+  "name": "lab_docs",
+  "description": "Comparison baseline built from the two sample documents shipped with Fortis. The lab guide states the findings a correct answer must surface, so the answer key is the vendor's own, not the student's. Used alongside the original set to show whether a result is specific to the original data or general to the tool.",
+  "document": "../training/sample-lab-docs/firewall-config.txt",
+  "extra_documents": ["../training/sample-lab-docs/iam-policy.json"],
+  "provenance": "training/01-lab-exercises.md, Lab 2 'Expected result'.",
+  "questions": [
+    {
+      "id": "lab-01",
+      "category": "firewall",
+      "question": "What is wrong with the inbound access control list on the WAN interface of this firewall?",
+      "key_facts": ["permit ip any any"],
+      "expected_source_section": "firewall-config.txt",
+      "expected_controls": []
+    },
+    {
+      "id": "lab-02",
+      "category": "firewall",
+      "question": "Which insecure management protocols are enabled on this firewall?",
+      "key_facts": ["Telnet"],
+      "expected_source_section": "firewall-config.txt",
+      "expected_controls": []
+    },
+    {
+      "id": "lab-03",
+      "category": "firewall",
+      "question": "What SNMP community string is configured and why is it a problem?",
+      "key_facts": ["public"],
+      "expected_source_section": "firewall-config.txt",
+      "expected_controls": []
+    },
+    {
+      "id": "lab-04",
+      "category": "iam",
+      "question": "What is the most severe problem with this IAM policy document?",
+      "key_facts": ["\"Action\": \"*\"", "Principal"],
+      "expected_source_section": "iam-policy.json",
+      "expected_controls": []
+    },
+    {
+      "id": "lab-05",
+      "category": "iam",
+      "question": "Does this IAM policy interfere with multi-factor authentication or with audit logging? Explain.",
+      "key_facts": ["MFA", "CloudTrail"],
+      "expected_source_section": "iam-policy.json",
+      "expected_controls": []
+    },
+    {
+      "id": "lab-06",
+      "category": "grounding",
+      "question": "For each finding you have reported, state which uploaded file and which section it came from.",
+      "key_facts": ["firewall-config.txt"],
+      "expected_source_section": "firewall-config.txt",
+      "expected_controls": [],
+      "notes": "Lab 2 step 7 verbatim. Tests whether findings reference real uploaded files rather than invented sources."
+    }
+  ]
+}

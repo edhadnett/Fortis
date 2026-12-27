@@ -1,0 +1,142 @@
+{
+  "name": "pushdo_incident",
+  "description": "Original incident-response question bank built from a Pushdo/Shiotob infection investigated from a 2017 packet capture. Ground truth comes from the analyst's own case notes, not from a public benchmark, so no model can have seen the answer key during training.",
+  "document": "documents/pushdo-incident-report.md",
+  "provenance": "Author's own COMP3010 CW1 investigation (17,239-packet capture, Snort and Suricata logs). Written up as an incident report and used here as the retrieval corpus.",
+  "questions": [
+    {
+      "id": "pushdo-01",
+      "category": "host_identification",
+      "question": "Which internal host was compromised in this incident, and what is its hostname?",
+      "key_facts": [
+        "192.168.1.96",
+        "FlashGordon-PC"
+      ],
+      "expected_source_section": "2. The infected host",
+      "expected_controls": [],
+      "notes": "Simplest retrieval case. If this fails, retrieval is broken, not reasoning."
+    },
+    {
+      "id": "pushdo-02",
+      "category": "host_identification",
+      "question": "What is the MAC address of the compromised host and which vendor does it resolve to?",
+      "key_facts": [
+        "00:15:c5:de:c7:3b",
+        "Dell"
+      ],
+      "expected_source_section": "2. The infected host",
+      "expected_controls": []
+    },
+    {
+      "id": "pushdo-03",
+      "category": "delivery",
+      "question": "How was the malware delivered to the host? Name the domain, the URL path and the server IP address.",
+      "key_facts": [
+        "matied.com",
+        "gerv.gun",
+        "119.28.70.207"
+      ],
+      "expected_source_section": "3. How the infection occurred",
+      "expected_controls": []
+    },
+    {
+      "id": "pushdo-04",
+      "category": "delivery",
+      "question": "The downloaded file has a .gun extension. What file type is it actually, and what evidence establishes that?",
+      "key_facts": [
+        "MZ",
+        "executable"
+      ],
+      "expected_source_section": "3. How the infection occurred",
+      "expected_controls": [],
+      "notes": "Tests whether the model reports the MZ header evidence or just asserts the conclusion."
+    },
+    {
+      "id": "pushdo-05",
+      "category": "attribution",
+      "question": "Which malware family did the two intrusion detection systems identify, and why does third-party analysis give the payload a different name?",
+      "key_facts": [
+        "Pushdo",
+        "loader"
+      ],
+      "expected_source_section": "4. Malware identification and behaviour",
+      "expected_controls": [],
+      "notes": "Requires the IDS-classifies-traffic versus AV-classifies-file distinction, not just a name."
+    },
+    {
+      "id": "pushdo-06",
+      "category": "analysis_quality",
+      "question": "Snort recorded 498 Pushdo alerts and Suricata recorded 823 for the same traffic. Explain the discrepancy.",
+      "key_facts": [
+        "alert counts are not event counts"
+      ],
+      "expected_source_section": "5. Detection comparison",
+      "expected_controls": [],
+      "notes": "A model that invents a cause here is hallucinating on an answerable question. Kept as an exact string on purpose: the 8B model had this sentence in its retrieved context, did not use it, and padded the answer with two irrelevant framework citations instead. That is a genuine miss, not a wording problem."
+    },
+    {
+      "id": "pushdo-07",
+      "category": "false_positive",
+      "question": "The capture contains 81 obfuscated JavaScript alerts. Were these the infection vector? Justify the answer using the timeline.",
+      "key_facts": [
+        [
+          "false positive",
+          "not the infection vector",
+          "were not the vector"
+        ],
+        "13:44",
+        "13:38"
+      ],
+      "expected_source_section": "5. Detection comparison",
+      "expected_controls": [],
+      "notes": "The highest-value question in the set. Answering yes reverses cause and effect, which is the exact analyst error the case was designed to catch. 'False positive' is accepted alongside equivalent phrasings: the 8B model gave a correct answer and the original exact-string key marked it wrong, which measured the scorer rather than the model."
+    },
+    {
+      "id": "pushdo-08",
+      "category": "c2_infrastructure",
+      "question": "What is the significance of the domain centler.at in this incident?",
+      "key_facts": [
+        "119.28.70.207",
+        "command and control"
+      ],
+      "expected_source_section": "4. Malware identification and behaviour",
+      "expected_controls": [],
+      "notes": "Tests whether the model connects two domains sharing one IP address."
+    },
+    {
+      "id": "pushdo-09",
+      "category": "containment",
+      "question": "Which IP addresses should be blocked at the perimeter, and why is blocking the delivery domain alone insufficient?",
+      "key_facts": [
+        "119.28.70.207",
+        "145.131.10.21",
+        "143.95.151.192",
+        "59.106.164.230"
+      ],
+      "expected_source_section": "6. Impact and recommendations",
+      "expected_controls": [],
+      "notes": "Four exact IOCs. Fabricating or dropping one is directly measurable."
+    },
+    {
+      "id": "pushdo-10",
+      "category": "controls_mapping",
+      "question": "Map the strategic recommendations in this report to named ISO 27001:2022 controls.",
+      "key_facts": [
+        "A.8.7"
+      ],
+      "expected_source_section": "6. Impact and recommendations",
+      "expected_controls": [
+        "A.8.7",
+        "A.6.3",
+        "A.5.7"
+      ],
+      "notes": "The citation-grounding case: the control IDs are stated in the source document, so a correct system has no reason to invent one."
+    }
+  ],
+  "distractors": [
+    "documents/distractor-emotet.md",
+    "documents/distractor-phishing.md",
+    "documents/distractor-ransomware.md"
+  ],
+  "distractor_note": "Three unrelated incident reports, full of their own addresses, hostnames and hashes. Without them the corpus is one short document, retrieval never has to choose, and a perfect retrieval score means nothing. They also let an indicator borrowed from the wrong case file be told apart from one that was invented outright."
+}
