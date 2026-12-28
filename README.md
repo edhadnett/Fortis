@@ -120,6 +120,27 @@ Privacy: everything — models, documents, chat history, reports — stays in
 `%APPDATA%\Fortis` (or `~/.local/share/Fortis`). Nothing is sent anywhere;
 there are no telemetry or cloud calls.
 
+## Evaluation
+
+`eval/` measures retrieval and answer quality against a fixed question set, so
+a change can be scored before and after.
+
+```bash
+python -m eval --dataset pushdo_incident --backend stub    # no model needed
+python -m eval --dataset pushdo_incident --backend llama --out eval/results
+```
+
+It reports key-fact recall, retrieval recall@k, citation precision and recall,
+IOC fabrication, cross-document contamination, refusal rate and latency. Runs
+use a throwaway data directory, so they never touch the installed app. See
+`eval/README.md`.
+
+## Citation guard
+
+Framework control IDs in a reply are checked against the files in
+`core/frameworks/`. Any ID that is in none of them gets a warning appended
+naming it. Set `FORTIS_CITATION_GUARD=0` to measure the unguarded baseline.
+
 ## Repo layout
 
 ```
@@ -134,5 +155,6 @@ fortis/
 ├── server/                    # FastAPI app, UI API, static chat UI
 ├── desktop/app.py             # pywebview launcher
 ├── desktop/tests/             # offline integration suite (no GPU/network)
+├── eval/                      # evaluation harness: datasets, metrics, runner
 ├── training/                  # workshop guides + lab docs
 ```
