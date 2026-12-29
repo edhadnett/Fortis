@@ -88,9 +88,31 @@ wrong in a way that matters for the dataset, which asks that exact question.
 - `.env.example` sets OLLAMA_MODEL and OLLAMA_NUM_PARALLEL. `config.py` ignores both.
 - `.env.example` sets MAX_CONTEXT_TOKENS=2000. The code default is 6000.
 
+## Measured: Q3 against Q4 on the 8B model
+
+The 8B tier downloads Q3_K_M (3.74 GB) and is labelled "RTX 4050-class". This card has 8 GB, so
+Q4_K_M (4.58 GB) also fits. Both were run against the 10-question Pushdo set, same corpus, same
+questions, only the weights changed.
+
+    quant     key-fact recall   citation precision   fabricated IDs   generation
+    Q3_K_M          85%               100%                none           12.1 s
+    Q4_K_M          90%                94%           A.16.1 A.12.1 A.13.1  14.8 s
+
+Q4 reproduces more of the case facts and cites standards more loosely. All three of its fabricated
+controls are ISO 27001:2013 numbering; the shipped corpus is the 2022 Annex A, which runs A.5.1 to
+A.8.34 and has no A.12, A.13 or A.16. It mixed those with two genuine 2022 controls in one answer,
+formatted identically.
+
+So the bigger-is-better assumption does not hold here, and the tier table's single quantisation per
+model is not obviously wrong. Left on Q3 for now. This is the measurement the citation guard was
+built from.
+
+Caveat: these are single runs. Citation recall measured 100% on an earlier run and 67% on both of
+these, same model and questions, so the spread is real and the numbers should be repeated.
+
 ## Still checking
 
-- The 8B tier downloads Q3_K_M (3.74 GB). With 8 GB of VRAM a Q4_K_M would fit and read better.
-  The tier table also advertises 2.7 GB for the 2B model; the file is 1.19 GB.
+- The tier table advertised 2.7 GB for the 2B model; the file is 1.19 GB. Sizes corrected, but
+  nothing checks them against the repos, so they can drift again.
 - Vulkan sees the Intel iGPU as device 0 and the 4060 as device 1. llama.cpp picked the 4060 here,
   but nothing in Fortis chooses deliberately.
