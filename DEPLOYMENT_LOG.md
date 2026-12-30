@@ -110,6 +110,20 @@ built from.
 Caveat: these are single runs. Citation recall measured 100% on an earlier run and 67% on both of
 these, same model and questions, so the spread is real and the numbers should be repeated.
 
+## CI
+
+GitHub Actions runs the suite on every push (`.github/workflows/tests.yml`), on Windows and Python
+3.13 to match the pins in `requirements.txt`.
+
+Two things that look like the obvious setup and are not:
+
+- Setting `FORTIS_LLM_BACKEND=stub`, which is how the README suggests running without a model, turns
+  on the placeholder-report gate in `core/report_intent.py`. Ten report tests then get 409 instead of
+  the status they assert. The variable has to be left unset.
+- Installing llama-cpp-python is not needed. `conftest.py` selects a dummy model file and the chat
+  call is patched per test, so no weights ever load. Checked by running the suite with the
+  `llama_cpp` import blocked: 258 passed either way.
+
 ## Still checking
 
 - The tier table advertised 2.7 GB for the 2B model; the file is 1.19 GB. Sizes corrected, but

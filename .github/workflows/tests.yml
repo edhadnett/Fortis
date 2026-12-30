@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    # Windows and 3.13 because that is what the pins in requirements.txt were
+    # resolved and tested against.
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      # llama-cpp-python is deliberately absent. The suite never needs it:
+      # conftest.py selects a dummy model file and patches the chat call, so
+      # nothing loads weights. Confirmed by running the suite with the
+      # llama_cpp import blocked (258 passed).
+      #
+      # FORTIS_LLM_BACKEND is deliberately left unset. Setting it to "stub"
+      # turns on the placeholder-report gate in core/report_intent.py, which
+      # makes the ten report tests fail with 409 instead of their expected
+      # status.
+      - name: Run tests
+        run: python -m pytest desktop/tests -q
