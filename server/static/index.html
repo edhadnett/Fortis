@@ -560,6 +560,24 @@ function updateComposerState() {
 }
 
 /* ---------- chat ---------- */
+function wireDownloadLinks(el) {
+  // Report links must leave the pywebview shell instead of navigating it.
+  // Lives here so restored and slash-command replies get it too, not just
+  // streamed ones.
+  if (!el) return;
+  el.querySelectorAll('a[href^="/report/download/"]').forEach((a) => {
+    if (a.dataset.wired) return;
+    a.dataset.wired = '1';
+    a.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      fetch('/api/open-external', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: location.origin + a.getAttribute('href') }),
+      }).catch(() => { location.href = a.getAttribute('href'); });
+    });
+  });
+}
+
 function addMsg(role, text, cls = '') {
   const empty = $('empty');
   if (empty) empty.remove();
@@ -569,7 +587,7 @@ function addMsg(role, text, cls = '') {
     <div class="bubble ${cls}"></div>`;
   const bubbleEl = wrap.querySelector('.bubble');
   bubbleEl.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : renderMd(text);
-  if (role === 'assistant') enhanceMermaid(bubbleEl);
+  if (role === 'assistant') { enhanceMermaid(bubbleEl); wireDownloadLinks(bubbleEl); }
   $('chat-inner').appendChild(wrap);
   $('chat').scrollTop = $('chat').scrollHeight;
   return wrap.querySelector('.bubble');
@@ -646,18 +664,7 @@ async function send() {
     if (history.length > 16) history = history.slice(-16);
     // report download links must leave the app shell (pywebview) instead of
     // navigating the window; open them in the system browser
-    const lastBubble = bubble;
-    if (lastBubble && lastBubble.querySelector('a[href^="/report/download/"]')) {
-      lastBubble.querySelectorAll('a[href^="/report/download/"]').forEach((a) => {
-        a.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          fetch('/api/open-external', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: location.origin + a.getAttribute('href') }),
-          }).catch(() => { location.href = a.getAttribute('href'); });
-        });
-      });
-    }
+    wireDownloadLinks(bubble);
     status('');
   } catch (e) {
     if (bubble) { bubble.innerHTML = renderMd('⚠️ ' + (e.message || 'Request failed')); enhanceMermaid(bubble); }

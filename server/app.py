@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from core.config import settings
+from core import store
 from core.main import app as core_app  # FastAPI app with all core routers
 import engine
 import engine.llama_engine
@@ -40,12 +41,30 @@ class CommandRequest(BaseModel):
     text: str
 
 
+def _persist_command(engagement_id, text: str, reply: str) -> None:
+    """Slash commands used to live only in the browser. Any redraw threw away
+    the command, the reply and any download link in it, so a report that had
+    really been written looked like nothing had happened. Best effort: a failed
+    write must not break the reply."""
+    if not engagement_id:
+        return
+    try:
+        store.append_chat_message(engagement_id, "user", text)
+        store.append_chat_message(engagement_id, "assistant", reply)
+    except Exception:
+        pass
+
+
 @api.post("/command")
 async def command(req: CommandRequest):
     """Slash-command passthrough from the UI (also usable headless)."""
+    # Read before the command runs, so /use is recorded against the engagement
+    # the user was actually in when they typed it.
+    before = orch.active_engagement()
     reply = orch.handle_command(req.text)
     if reply is None:
-        raise HTTPException(400, "Not a recognized command. Try /engagements, /new-engagement, /use, /whoami, /close-engagement.")
+        raise HTTPException(400, "Not a recognized command. Try `/engagements`, `/new-engagement`, `/use`, `/whoami`, `/close-engagement`.")
+    _persist_command(before["id"] if before else None, req.text, reply)
     return {"text": reply}
 
 
