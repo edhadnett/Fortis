@@ -156,6 +156,49 @@ def test_tier_status_matches_unsloth_filenames(temp_models_dir, monkeypatch):
         os.remove(filepath)
 
 
+def test_tier_status_downloaded_for_every_real_filename(temp_models_dir):
+    """Every tier must report downloaded=True when its own file is on disk.
+
+    The 2b and 4b tiers declare two match strings, "-2b"/"_2b" and "-4b"/"_4b",
+    which are alternative spellings of one size rather than two requirements.
+    No real filename contains both, so a check that demanded all of them marked
+    those tiers as missing no matter what had been downloaded, and the picker
+    offered to fetch them again. current_tier() was unaffected and tested, which
+    is why this went unseen.
+    """
+    from engine.model_manager import tier_status
+
+    filenames_and_tiers = [
+        ("Llama-3.1-8B-Q3_K_M-GGUF.gguf", "8b-llama"),
+        ("Qwen2.5-Coder-7B-Instruct-Q3_K_M.gguf", "7b-coder"),
+        ("DeepSeek-R1-Distill-Qwen-7B-Q3_K_M.gguf", "7b-r1"),
+        ("Qwen3.5-4B-Q4_K_M.gguf", "4b"),
+        ("Qwen3.5-2B-Q4_K_M.gguf", "2b"),
+        ("Qwen3.5-0.8B-Q4_K_M.gguf", "0.8b"),
+        ("Llama-3.2-3B-Q4_K_M.gguf", "3b-llama"),
+        ("Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf", "3b-coder"),
+        ("Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf", "1.5b-coder"),
+    ]
+
+    for filename, tier_id in filenames_and_tiers:
+        filepath = os.path.join(temp_models_dir, filename)
+        with open(filepath, "wb") as f:
+            f.write(b"fake gguf")
+        assert tier_status()[tier_id]["downloaded"] is True, (
+            f"{filename} on disk but tier {tier_id} still reports not downloaded"
+        )
+        os.remove(filepath)
+
+
+def test_tier_status_not_downloaded_when_models_dir_empty(temp_models_dir):
+    """The opposite direction, so the fix cannot become a blanket True."""
+    from engine.model_manager import tier_status, TIERS
+
+    status = tier_status()
+    for tier_id in TIERS:
+        assert status[tier_id]["downloaded"] is False
+
+
 # ---- _pick_gguf_file quant selection tests ----------------------------------
 
 def test_pick_gguf_file_selects_q3_when_requested():

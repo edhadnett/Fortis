@@ -183,7 +183,14 @@ def tier_status() -> dict:
     sel = active and os.path.basename(active).lower()
     out = {}
     for tier_id, info in TIERS.items():
-        downloaded = any(all(m in name for m in info["match"]) for name in local)
+        # A tier's "match" entries are alternative spellings of the same size
+        # ("-4b" or "_4b"), not things a filename must all contain. With all()
+        # the 2b and 4b tiers could never be marked downloaded, so the UI kept
+        # offering to fetch files that were already on disk. The other two reads
+        # of this same list, in current_tier() and just below, already use any().
+        downloaded = any(
+            any(m in name for m in info["match"]) for name in local
+        )
         active_match = False
         if sel and downloaded:
             active_match = any(m in sel for m in info["match"])
